@@ -1,0 +1,286 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /* ─────────── Helpers ─────────── */
+    function signedIn()          { return request.auth != null; }
+
+    // FIX: Uses ternary operator (?:) which the editor recognizes safely.
+    function role() {
+      return signedIn() ? request.auth.token.get('role', '') : '';
+    }
+    
+    function hasRole(r)          { return role() == r; }
+    function isAny(rs)           { return role() in rs; }
+
+    function isAdmin()           { return isAny(['super_admin','school_admin']); }
+    function isManagement()      { return isAny(['super_admin','school_admin','proprietor','principal']); }
+    function isStaff()           { return isAny(['super_admin','school_admin','proprietor','principal','exam_officer','accountant','teacher','librarian']); }
+    function canPublishResults() { return isAny(['super_admin','school_admin','principal']); }
+
+    function me()                { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+
+    function isParentOf(sid)     { return signedIn() && sid != '' && sid in me().get('linkedStudentIds', []); }
+    function isSelfStudent(sid)  { return signedIn() && sid != '' && me().get('studentId', '') == sid; }
+    function isStudent()         { return signedIn() && me().get('studentId', '') != ''; }
+
+    // FIX: Removed myStaffClasses() entirely. 
+    // We inline the check here to prevent the '|| []' syntax error.
+    function isTeacherOfClass(cid) {
+      return hasRole('teacher') 
+             && cid != '' 
+             && exists(/databases/$(database)/documents/staff/$(request.auth.uid))
+             && cid in get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.get('classesAssigned', []);
+    }
+    
+    function isOwner(uid)        { return signedIn() && request.auth.uid == uid; }
+
+    /* ─────────── Users ─────────── */
+    match /users/{uid} {
+      allow read:   if isOwner(uid) || isAdmin() || hasRole('teacher') || hasRole('principal');
+      allow update: if isAdmin()
+                    || (isOwner(uid)
+                        && request.resource.data.diff(resource.data)
+                             .affectedKeys().hasOnly(['displayName','phone','photoPath','fcmTokens','lastLoginAt','updatedAt']));
+      allow create, delete: if isAdmin();
+    }
+
+    /* ─────────── Students ─────────── */
+    match /students/{studentId} {
+      allow read: if isAdmin() || isManagement()
+                  || isTeacherOfClass(resource.data.classId)
+                  || isParentOf(studentId) || isSelfStudent(studentId)
+                  || isAny(['exam_officer','accountant','librarian']);
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin()
+                    || (hasRole('principal')
+                        && request.resource.data.diff(resource.data).affectedKeys().hasAny(['parentUids','classId']) == false)
+                    || (isParentOf(studentId)
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['address','updatedAt']));
+
+      match /private/{docId} {
+        allow read:   if isAdmin() || hasRole('principal') || isParentOf(studentId);
+        allow write:  if isAdmin() || hasRole('principal');
+      }
+    }
+
+    /* ─────────── Parents / Staff ─────────── */
+    match /parents/{uid} {
+      allow read:  if isOwner(uid) || isAdmin() || hasRole('teacher');
+      allow write: if isOwner(uid) || isAdmin();
+    }
+    match /staff/{uid} {
+      allow read:  if isOwner(uid) || isAdmin() || isManagement();
+      allow write: if isAdmin();
+    }
+
+    /* ─────────── Reference data ─────────── */
+    match /classes/{id}          { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /subjects/{id}         { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /academicSessions/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /terms/{id}            { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /systemSettings/{id}   { allow read: if signedIn(); allow write: if hasRole('super_admin'); }
+
+    /* ─────────── Admissions ─────────── */
+    match /admissions/{id} {
+      allow create: if request.resource.data.keys().hasAll(['referenceNo','applicant','guardian','status','createdAt'])
+                    && request.resource.data.status == 'submitted';
+      allow read:   if isAdmin() || hasRole('principal');
+      allow update, delete: if isAdmin();
+    }
+
+    /* ─────────── Attendance ─────────── */
+    match /attendance/{attId} {
+      allow read:   if isAdmin() || isManagement()
+                    || isTeacherOfClass(resource.data.classId)
+                    || isAny(['exam_officer','accountant']);
+      allow create: if isAdmin() || isTeacherOfClass(request.resource.data.classId);
+      allow update: if isAdmin()
+                    || (isTeacherOfClass(resource.data.classId)
+                        && request.resource.data.classId == resource.data.classId);
+      allow delete: if isAdmin();
+    }
+
+    /* ─────────── Finance ─────────── */
+    match /feeStructures/{id} {
+      allow read:  if signedIn();
+      allow write: if isAdmin() || hasRole('accountant');
+    }
+    match /invoices/{id} {
+      allow read:  if isAdmin() || hasRole('accountant')
+                   || isParentOf(resource.data.get('studentId', ''))
+                   || isSelfStudent(resource.data.get('studentId', ''));
+      allow write: if isAdmin() || hasRole('accountant');
+    }
+    match /payments/{id} {
+      allow read:  if isAdmin() || hasRole('accountant')
+                   || isParentOf(resource.data.get('studentId', ''))
+                   || isSelfStudent(resource.data.get('studentId', ''));
+      allow write: if false;
+    }
+    match /receipts/{id} {
+      allow read:  if isAdmin() || hasRole('accountant')
+                   || (signedIn()
+                       && resource.data.get('studentId', '') != ''
+                       && isParentOf(resource.data.get('studentId', '')));
+      allow write: if false;
+    }
+
+    /* ─────────── LMS ─────────── */
+    match /lessons/{id} {
+      allow read:   if signedIn();
+      allow create: if isAdmin() || isTeacherOfClass(request.resource.data.classId);
+      allow update: if isAdmin()
+                    || (isTeacherOfClass(resource.data.classId)
+                        && request.resource.data.classId == resource.data.classId);
+      allow delete: if isAdmin() || isTeacherOfClass(resource.data.classId);
+    }
+    match /learningResources/{id} {
+      allow read:   if signedIn();
+      allow create: if isAdmin() || isTeacherOfClass(request.resource.data.classId);
+      allow update: if isAdmin()
+                    || (isTeacherOfClass(resource.data.classId)
+                        && request.resource.data.classId == resource.data.classId);
+      allow delete: if isAdmin() || isTeacherOfClass(resource.data.classId);
+    }
+    match /assignments/{id} {
+      allow read:   if signedIn();
+      allow create: if isAdmin() || isTeacherOfClass(request.resource.data.classId);
+      allow update: if isAdmin()
+                    || (isTeacherOfClass(resource.data.classId)
+                        && request.resource.data.classId == resource.data.classId);
+      allow delete: if isAdmin() || isTeacherOfClass(resource.data.classId);
+    }
+    match /submissions/{id} {
+      allow read:   if isAdmin() || isTeacherOfClass(resource.data.classId)
+                    || isSelfStudent(resource.data.get('studentId', ''))
+                    || isParentOf(resource.data.get('studentId', ''));
+      allow create: if isSelfStudent(request.resource.data.get('studentId', ''))
+                    && request.resource.data.get('score', null) == null;
+      allow update: if isAdmin() || isTeacherOfClass(resource.data.classId);
+    }
+
+    /* ─────────── CBT ─────────── */
+    match /cbtExams/{examId} {
+      allow read:  if isStaff() || (isStudent() && resource.data.status == 'published');
+      allow write: if isAdmin() || hasRole('exam_officer') || hasRole('teacher');
+
+      match /questions/{qId} {
+        allow read:  if isStaff()
+                     || (isStudent()
+                         && get(/databases/$(database)/documents/cbtExams/$(examId)).data.status == 'published');
+        allow write: if isAdmin() || hasRole('exam_officer') || hasRole('teacher');
+      }
+      match /answerKey/{qId} {
+        allow read, write: if isAdmin() || hasRole('exam_officer') || hasRole('teacher');
+      }
+    }
+    match /cbtAttempts/{id} {
+      allow read:   if isAdmin() || hasRole('exam_officer')
+                    || isSelfStudent(resource.data.get('studentId', ''));
+      allow create: if isSelfStudent(request.resource.data.get('studentId', ''))
+                    && request.resource.data.get('score', null) == null
+                    && request.resource.data.status == 'in_progress';
+      allow update: if isAdmin() || hasRole('exam_officer')
+                    || (isSelfStudent(resource.data.get('studentId', ''))
+                        && resource.data.status == 'in_progress'
+                        && request.resource.data.diff(resource.data)
+                             .affectedKeys().hasOnly(['answers','submittedAt','status','updatedAt']));
+    }
+
+    /* ─────────── Results ─────────── */
+    match /results/{id} {
+      allow read: if isAdmin() || isManagement() || hasRole('exam_officer')
+                  || isTeacherOfClass(resource.data.classId)
+                  || (isParentOf(resource.data.get('studentId', ''))
+                      && resource.data.get('status', '') == 'published')
+                  || (isSelfStudent(resource.data.get('studentId', ''))
+                      && resource.data.get('status', '') == 'published');
+      allow create: if isAdmin() || hasRole('exam_officer')
+                    || (isTeacherOfClass(request.resource.data.classId)
+                        && request.resource.data.status in ['draft','verified']
+                        && request.resource.data.total ==
+                           (request.resource.data.ca1 + request.resource.data.ca2 + request.resource.data.exam));
+      allow update: if isAdmin()
+                    || (hasRole('exam_officer')
+                        && request.resource.data.status in ['draft','verified'])
+                    || (isTeacherOfClass(resource.data.classId)
+                        && resource.data.status in ['draft','verified']
+                        && request.resource.data.status in ['draft','verified']
+                        && request.resource.data.classId == resource.data.classId
+                        && request.resource.data.total ==
+                           (request.resource.data.ca1 + request.resource.data.ca2 + request.resource.data.exam));
+      allow delete: if isAdmin();
+    }
+    match /resultApprovals/{id} {
+      allow read:  if signedIn();
+      allow write: if canPublishResults() || hasRole('exam_officer');
+    }
+    match /reportCards/{id} {
+      allow read:  if isAdmin() || isManagement() || hasRole('exam_officer')
+                   || (isParentOf(resource.data.get('studentId', ''))
+                       && resource.data.get('published', false) == true)
+                   || (isSelfStudent(resource.data.get('studentId', ''))
+                       && resource.data.get('published', false) == true);
+      allow write: if false;
+    }
+
+    /* ─────────── Public content ─────────── */
+    match /news/{id}          { allow read: if resource.data.published == true || isAdmin(); allow write: if isAdmin(); }
+    match /events/{id}        { allow read: if resource.data.published == true || isAdmin(); allow write: if isAdmin(); }
+    match /gallery/{id}       { allow read: if resource.data.published == true || isAdmin(); allow write: if isAdmin(); }
+    match /testimonials/{id}  { allow read: if resource.data.published == true || isAdmin(); allow write: if isAdmin(); }
+    match /siteContent/{id}   { allow read: if true; allow write: if isAdmin(); }
+
+    match /announcements/{id} {
+      allow read:  if isAdmin() || (signedIn()
+                   && (resource.data.get('audience', '') == 'all'
+                       || request.auth.uid in resource.data.get('audienceUids', [])
+                       || role() in resource.data.get('audienceRoles', [])));
+      allow write: if isAdmin() || hasRole('principal');
+    }
+
+    /* ─────────── Library ─────────── */
+    match /libraryBooks/{id}        { allow read: if signedIn(); allow write: if isAdmin() || hasRole('librarian'); }
+    match /libraryTransactions/{id} {
+      allow read:  if isAdmin() || hasRole('librarian')
+                   || isParentOf(resource.data.get('studentId', ''))
+                   || isSelfStudent(resource.data.get('studentId', ''));
+      allow write: if isAdmin() || hasRole('librarian');
+    }
+
+    /* ─────────── Knowledge Champions / Discipleship ─────────── */
+    match /knowledgeChampions/{id}  { allow read: if signedIn(); allow write: if isAdmin() || hasRole('teacher'); }
+    match /kcAttempts/{id} {
+      allow read:  if isAdmin() || hasRole('teacher')
+                   || isSelfStudent(resource.data.get('studentId', ''))
+                   || isParentOf(resource.data.get('studentId', ''));
+      allow write: if false;
+    }
+    match /discipleshipLessons/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
+    match /discipleshipProgress/{id} {
+      allow read:  if isAdmin() || hasRole('teacher')
+                   || isSelfStudent(resource.data.get('studentId', ''))
+                   || isParentOf(resource.data.get('studentId', ''));
+      allow write: if isAdmin() || hasRole('teacher');
+    }
+
+    /* ─────────── Notifications ─────────── */
+    match /notifications/{uid}/items/{id} {
+      allow read:   if isOwner(uid) || isAdmin();
+      allow update: if isOwner(uid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read','readAt']);
+      allow create, delete: if false;
+    }
+
+    /* ─────────── Inventory / Audit ─────────── */
+    match /inventory/{id} { allow read: if isAdmin() || hasRole('accountant'); allow write: if isAdmin(); }
+
+    match /auditLogs/{id} {
+      allow read:  if isAny(['super_admin','school_admin','proprietor']);
+      allow write: if false;
+    }
+
+    /* ─────────── Default deny ─────────── */
+    match /{document=**} { allow read, write: if false; }
+  }
+}
