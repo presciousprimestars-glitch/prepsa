@@ -1,0 +1,13 @@
+{
+  "name": "prepsa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PREPSA Digital Campus",
+  "scripts": {
+    "build": "tailwindcss -i ./style.css -o ./public/css/style.css --minify",
+    "dev": "tailwindcss -i ./style.css -o ./public/css/style.css --watch"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.19"
+  }
+}
