@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en-NG">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Creche Programme — PREPSA</title>
+  <meta name="description" content="PREPSA's Creche programme offers a safe, loving, first-home-away-from-home for infants aged 6–18 months in Abeokuta." />
+  <meta name="theme-color" content="#0A1F44" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="site-navbar"></div>
+
+  <main id="main">
+    <section class="bg-royal text-white relative overflow-hidden">
+      <div class="relative max-w-content mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
+        <nav aria-label="Breadcrumb" class="text-xs uppercase tracking-wider text-gold/80">
+          <ol class="flex gap-2">
+            <li><a href="/" class="hover:text-gold">Home</a></li><li aria-hidden="true">/</li>
+            <li><a href="/academics/" class="hover:text-gold">Academics</a></li><li aria-hidden="true">/</li>
+            <li>Creche</li>
+          </ol>
+        </nav>
+        <div class="mt-4 flex items-start gap-4">
+          <span class="text-5xl">🍼</span>
+          <div>
+            <h1 class="font-display text-4xl md:text-5xl font-bold">Creche</h1>
+            <p class="mt-2 text-white/80 max-w-2xl">A safe, loving, first-home-away-from-home for our youngest stars.</p>
+            <p class="mt-3 inline-block rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider">Ages 6–18 months</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="py-16 md:py-24">
+      <div class="max-w-content mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-3 gap-10">
+        <div class="lg:col-span-2 space-y-10">
+          <div>
+            <h2 class="font-display text-2xl font-semibold text-royal">Programme Overview</h2>
+            <p class="mt-3 text-ink-soft leading-relaxed">
+              The PREPSA Creche provides the warmth and safety of home for our youngest children.
+              Under the attentive care of trained staff, infants are nurtured in an atmosphere of
+              love and security — with gentle routines for feeding, sleep, and play.
+            </p>
+          </div>
+
+          <div>
+            <h2 class="font-display text-2xl font-semibold text-royal">Curriculum</h2>
+            <p class="mt-3 text-ink-soft leading-relaxed">
+              Our Creche curriculum is <strong>observation-based</strong>, focused on developmental
+              milestones rather than formal assessment. Learning happens through sensory play,
+              singing, and structured nap and feeding routines.
+            </p>
+          </div>
+
+          <div>
+            <h2 class="font-display text-2xl font-semibold text-royal">Subjects &amp; Activities</h2>
+            <div class="mt-3 grid sm:grid-cols-2 gap-3">
+              <div class="card !p-4"><h3 class="font-semibold text-royal text-sm">Sensory Play</h3></div>
+              <div class="card !p-4"><h3 class="font-semibold text-royal text-sm">Storytime &amp; Song</h3></div>
+              <div class="card !p-4"><h3 class="font-semibold text-royal text-sm">Motor Skills</h3></div>
+              <div class="card !p-4"><h3 class="font-semibold text-royal text-sm">Social Bonding</h3></div>
+            </div>
+          </div>
+
+          <div>
+            <h2 class="font-display text-2xl font-semibold text-royal">Teaching Methodology</h2>
+            <p class="mt-3 text-ink-soft leading-relaxed">
+              Highly-trained caregivers provide one-on-one attention in a low-ratio environment.
+              Every child's daily rhythm — nap, feed, play — is documented and shared with parents
+              at pick-up.
+            </p>
+          </div>
+
+          <div>
+            <h2 class="font-display text-2xl font-semibold text-royal">Assessment &amp; Learning Outcomes</h2>
+            <p class="mt-3 text-ink-soft leading-relaxed">
+              Assessment is observation-based. We track developmental milestones (gross motor, fine
+              motor, social-emotional, language) and share a termly progress note with parents.
+            </p>
+          </div>
+        </div>
+
+        <aside class="lg:col-span-1">
+          <div class="card sticky top-24">
+            <h3 class="font-display font-semibold text-royal">At a glance</h3>
+            <dl class="mt-3 space-y-3 text-sm">
+              <div><dt class="text-ink-faint text-xs uppercase tracking-wider">Ages</dt><dd class="text-ink">6–18 months</dd></div>
+              <div><dt class="text-ink-faint text-xs uppercase tracking-wider">Class Size</dt><dd class="text-ink">Max 12 infants</dd></div>
+              <div><dt class="text-ink-faint text-xs uppercase tracking-wider">Hours</dt><dd class="text-ink">7:30 AM – 4:00 PM</dd></div>
+              <div><dt class="text-ink-faint text-xs uppercase tracking-wider">Reporting</dt><dd class="text-ink">Termly observation report</dd></div>
+            </dl>
+            <a href="/admissions/apply.html" class="mt-5 btn-gold w-full">Apply for this programme</a>
+            <a href="/contact.html" class="mt-2 btn-ghost w-full">Book a tour</a>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script type="module">
+    import { mountNavbar } from "/js/components/navbar.js";
+    import { mountFooter } from "/js/components/footer.js";
+    mountNavbar(); mountFooter();
+  </script>
+</body>
+</html>
