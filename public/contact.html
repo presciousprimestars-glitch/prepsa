@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en-NG">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Contact PREPSA — Abeokuta, Ogun State</title>
+  <meta name="description" content="Contact Prescious Prime Stars Academy — 38 Road J, Asalu-Avenue, Apete, Obantoko, Abeokuta. Email presciousprimestars@gmail.com." />
+  <meta name="theme-color" content="#0A1F44" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="site-navbar"></div>
+  <main id="main">
+    <section class="bg-royal text-white">
+      <div class="max-w-content mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
+        <h1 class="font-display text-4xl md:text-5xl font-bold">Contact PREPSA</h1>
+        <p class="mt-3 max-w-2xl text-white/80">We'd love to hear from you. Reach out for admissions, enquiries, or to schedule a visit.</p>
+      </div>
+    </section>
+
+    <section class="py-16 md:py-24">
+      <div class="max-w-content mx-auto px-4 sm:px-6 lg:px-8 grid lg:grid-cols-3 gap-8">
+        <div class="lg:col-span-2">
+          <h2 class="font-display text-2xl font-semibold text-royal">Send us a message</h2>
+          <form id="contact-form" class="mt-6 space-y-4" novalidate>
+            <div class="grid sm:grid-cols-2 gap-4">
+              <div>
+                <label for="name" class="label">Your name</label>
+                <input id="name" name="name" type="text" required class="input" autocomplete="name" />
+                <p class="error-text hidden" data-for="name"></p>
+              </div>
+              <div>
+                <label for="email" class="label">Email</label>
+                <input id="email" name="email" type="email" required class="input" autocomplete="email" />
+                <p class="error-text hidden" data-for="email"></p>
+              </div>
+            </div>
+            <div>
+              <label for="phone" class="label">Phone (optional)</label>
+              <input id="phone" name="phone" type="tel" class="input" autocomplete="tel" />
+            </div>
+            <div>
+              <label for="message" class="label">Message</label>
+              <textarea id="message" name="message" rows="5" required class="input" maxlength="5000"></textarea>
+              <p class="error-text hidden" data-for="message"></p>
+            </div>
+            <button type="submit" class="btn-primary">Send message</button>
+          </form>
+        </div>
+
+        <aside class="space-y-4">
+          <div class="card">
+            <h3 class="font-display font-semibold text-royal">Visit us</h3>
+            <p class="mt-2 text-sm text-ink-soft">38 Road J, Asalu-Avenue, Apete, Obantoko, Abeokuta, Ogun State, Nigeria.</p>
+          </div>
+          <div class="card">
+            <h3 class="font-display font-semibold text-royal">Email</h3>
+            <p class="mt-2 text-sm text-ink-soft break-all"><a href="mailto:presciousprimestars@gmail.com" class="hover:text-cyan-dark">presciousprimestars@gmail.com</a></p>
+          </div>
+          <div class="card">
+            <h3 class="font-display font-semibold text-royal">WhatsApp</h3>
+            <p class="mt-2 text-sm text-ink-soft"><a href="https://wa.me/2348000000000" target="_blank" rel="noopener" class="hover:text-cyan-dark">Chat with us →</a></p>
+          </div>
+          <div class="rounded-2xl overflow-hidden ring-1 ring-surface-line">
+            <iframe src="https://www.google.com/maps?q=Obantoko,+Abeokuta,+Ogun+State&output=embed"
+              class="w-full h-64 border-0" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
+              title="PREPSA location on Google Maps"></iframe>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+  <div id="site-footer"></div>
+
+  <script type="module">
+    import { mountNavbar } from "/js/components/navbar.js";
+    import { mountFooter } from "/js/components/footer.js";
+    import { toast } from "/js/core/ui.js";
+    import { addDoc, collection, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { db } from "/js/core/firebase-init.js";
+    mountNavbar(); mountFooter();
+
+    const form = document.getElementById("contact-form");
+    const validators = {
+      name: v => v.trim().length >= 2 ? null : "Please enter your name.",
+      email: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) ? null : "Please enter a valid email.",
+      message: v => v.trim().length >= 10 ? null : "Message must be at least 10 characters.",
+    };
+
+    function showError(field, msg) {
+      const err = document.querySelector(`[data-for="${field}"]`);
+      const input = form.querySelector(`[name="${field}"]`);
+      if (!err || !input) return;
+      if (msg) { err.textContent = msg; err.classList.remove("hidden"); input.classList.add("input-error"); }
+      else     { err.classList.add("hidden"); input.classList.remove("input-error"); }
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(form));
+      let ok = true;
+      for (const [field, validate] of Object.entries(validators)) {
+        const err = validate(data[field] || "");
+        showError(field, err); if (err) ok = false;
+      }
+      if (!ok) return;
+
+      const btn = form.querySelector("button[type=submit]");
+      btn.disabled = true; btn.textContent = "Sending…";
+      try {
+        await addDoc(collection(db, "contactMessages"), {
+          name: data.name.trim().slice(0, 120),
+          email: data.email.trim().toLowerCase().slice(0, 200),
+          phone: (data.phone || "").trim().slice(0, 40),
+          message: data.message.trim().slice(0, 5000),
+          createdAt: serverTimestamp(),
+          status: "new",
+        });
+        form.reset();
+        toast("Thank you — we'll be in touch shortly.", { type: "success" });
+      } catch (e) {
+        console.error(e);
+        toast("Couldn't send your message. Please try again.", { type: "error" });
+      } finally {
+        btn.disabled = false; btn.textContent = "Send message";
+      }
+    });
+  </script>
+</body>
+</html>
