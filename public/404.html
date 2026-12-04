@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en-NG">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Page not found — PREPSA</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div id="site-navbar"></div>
+  <main id="main" class="min-h-[60vh] grid place-items-center px-4">
+    <div class="text-center max-w-md py-20">
+      <p class="font-display text-7xl text-gold font-bold">404</p>
+      <h1 class="mt-3 font-display text-3xl text-royal font-semibold">Page not found</h1>
+      <p class="mt-2 text-ink-soft">The page you were looking for isn't here. Let's get you back on track.</p>
+      <div class="mt-6 flex flex-wrap gap-3 justify-center">
+        <a href="/" class="btn-primary">Go home</a>
+        <a href="/contact.html" class="btn-ghost">Contact us</a>
+      </div>
+    </div>
+  </main>
+  <div id="site-footer"></div>
+  <script type="module">
+    import { mountNavbar } from "/js/components/navbar.js";
+    import { mountFooter } from "/js/components/footer.js";
+    mountNavbar(); mountFooter();
+  </script>
+</body>
+</html>
